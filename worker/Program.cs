@@ -22,12 +22,12 @@ namespace Worker
                 var postgresPassword = Environment.GetEnvironmentVariable("POSTGRES_PASSWORD") ?? "postgres";
                 var postgresDb = Environment.GetEnvironmentVariable("POSTGRES_DB") ?? "postgres";
 
-                var pgConnectionString = $"Server={postgresHost};Username={postgresUser};Password={postgresPassword};Database={postgresDb};Port={postgresPort};";
+                var pgConnectionString = $"Server={postgresHost};Username={postgresUser};Password={postgresPassword};Database={postgresDb};Port={postgresPort};SslMode=Prefer;Trust Server Certificate=true;";
 
-                var redisHost = Environment.GetEnvironmentVariable("REDIS_HOST") ?? "redis";
+                var redisConnectionString = Environment.GetEnvironmentVariable("REDIS_CONNECTIONSTRING") ?? "redis";
 
                 var pgsql = OpenDbConnection(pgConnectionString);
-                var redisConn = OpenRedisConnection(redisHost);
+                var redisConn = OpenRedisConnection(redisConnectionString);
                 var redis = redisConn.GetDatabase();
 
                 // Keep alive is not implemented in Npgsql yet. This workaround was recommended:
@@ -44,7 +44,7 @@ namespace Worker
                     // Reconnect redis if down
                     if (redisConn == null || !redisConn.IsConnected) {
                         Console.WriteLine("Reconnecting Redis");
-                        redisConn = OpenRedisConnection("localhost");
+                        redisConn = OpenRedisConnection(redisConnectionString);
                         redis = redisConn.GetDatabase();
                     }
                     string json = redis.ListLeftPopAsync("votes").Result;
@@ -112,18 +112,14 @@ namespace Worker
             return connection;
         }
 
-        private static ConnectionMultiplexer OpenRedisConnection(string hostname)
+        private static ConnectionMultiplexer OpenRedisConnection(string connectionString)
         {
-            // Use IP address to workaround https://github.com/StackExchange/StackExchange.Redis/issues/410
-            var ipAddress = GetIp(hostname);
-            Console.WriteLine($"Found redis at {ipAddress}");
-
             while (true)
             {
                 try
                 {
                     Console.Error.WriteLine("Connecting to redis");
-                    return ConnectionMultiplexer.Connect(ipAddress);
+                    return ConnectionMultiplexer.Connect(connectionString);
                 }
                 catch (RedisConnectionException)
                 {
@@ -132,13 +128,6 @@ namespace Worker
                 }
             }
         }
-
-        private static string GetIp(string hostname)
-            => Dns.GetHostEntryAsync(hostname)
-                .Result
-                .AddressList
-                .First(a => a.AddressFamily == AddressFamily.InterNetwork)
-                .ToString();
 
         private static void UpdateVote(NpgsqlConnection connection, string voterId, string vote)
         {

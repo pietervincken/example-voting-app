@@ -23,7 +23,10 @@ io.on('connection', function (socket) {
 });
 
 var pool = new Pool({
-  connectionString: `postgres://${dbUser}:${dbPassword}@${dbHost}:${dbPort}/${dbName}`
+  connectionString: `postgres://${dbUser}:${dbPassword}@${dbHost}:${dbPort}/${dbName}?sslmode=require`,
+  ssl: {
+    rejectUnauthorized: false
+  }
 });
 
 async.retry(
