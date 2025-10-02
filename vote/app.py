@@ -9,7 +9,7 @@ import logging
 option_a = os.getenv('OPTION_A', "Cats")
 option_b = os.getenv('OPTION_B', "Dogs")
 
-redis_hostname = os.getenv('REDIS_HOSTNAME', 'redis')
+redis_hostname = os.getenv('REDIS_HOST', 'redis')
 port = os.getenv('PORT', '8080')
 
 hostname = socket.gethostname()
