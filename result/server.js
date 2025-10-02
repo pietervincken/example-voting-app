@@ -6,7 +6,12 @@ var express = require('express'),
     server = require('http').Server(app),
     io = require('socket.io')(server);
 
-var port = process.env.PORT || 4000;
+const port = process.env.PORT || 4000;
+const dbHost = process.env.POSTGRES_HOST || 'db';
+const dbPort = process.env.POSTGRES_PORT || 5432;
+const dbUser = process.env.POSTGRES_USER || 'postgres';
+const dbPassword = process.env.POSTGRES_PASSWORD || 'postgres';
+const dbName = process.env.POSTGRES_DB || 'postgres';
 
 io.on('connection', function (socket) {
 
@@ -18,7 +23,7 @@ io.on('connection', function (socket) {
 });
 
 var pool = new Pool({
-  connectionString: 'postgres://postgres:postgres@db/postgres'
+  connectionString: `postgres://${dbUser}:${dbPassword}@${dbHost}:${dbPort}/${dbName}`
 });
 
 async.retry(
@@ -26,7 +31,7 @@ async.retry(
   function(callback) {
     pool.connect(function(err, client, done) {
       if (err) {
-        console.error("Waiting for db");
+        console.error(`Waiting for ${dbHost}:${dbPort}/${dbName}...`);
       }
       callback(err, client);
     });
@@ -35,7 +40,7 @@ async.retry(
     if (err) {
       return console.error("Giving up");
     }
-    console.log("Connected to db");
+    console.log(`Connected to ${dbHost}:${dbPort}/${dbName}`);
     getVotes(client);
   }
 );
